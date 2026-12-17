@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101b33">
+<title>Familienhelfer</title>
+<style>
+:root{--bg:#0d1730;--panel:#172747;--line:#355078;--text:#f7f9ff;--muted:#b8c7df;--blue:#36a5ff;--pink:#f04d9a;--green:#73d64b;--orange:#ff9c28;--purple:#a879ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1429,#15294a);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 15px;font-weight:700;color:white;background:#24436e}
+button:focus,input:focus,select:focus{outline:3px solid #61baff;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:#091226;border-bottom:2px solid #24446f;flex-wrap:wrap}
+.brand{font-size:clamp(23px,3vw,38px);font-weight:800}.sub{color:var(--muted);font-size:14px}
+.topright{display:flex;align-items:center;gap:18px;font-size:clamp(18px,2vw,26px);font-weight:700}
+main{padding:14px;max-width:1800px;margin:auto}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar h2{margin:0;font-size:clamp(24px,3vw,36px)}.nav{display:flex;gap:8px;align-items:center}.nav button{font-size:22px;padding:8px 17px}
+.layout{display:grid;grid-template-columns:minmax(0,3.2fr) minmax(270px,1fr);gap:14px}
+.calendar-wrap,.card{background:rgba(22,39,69,.96);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 8px 28px #0005}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #344d73;padding:7px;vertical-align:top}th{background:#1d3d69;font-size:clamp(15px,1.8vw,23px);height:64px}th:first-child{width:130px}td{height:clamp(95px,12vw,145px);background:#10203c}
+.person{font-size:clamp(15px,1.65vw,22px);font-weight:800;vertical-align:middle;text-align:center}
+.person span{display:inline-block;padding:10px 6px;border-radius:9px;width:100%;color:#071326}
+.event{display:block;width:100%;text-align:left;margin:2px 0 6px;padding:9px 8px;border-radius:9px;color:#071326;font-size:clamp(13px,1.35vw,18px);line-height:1.15;white-space:normal;overflow-wrap:anywhere;box-shadow:0 2px 5px #0004}
+.event small{display:block;font-size:.88em;font-weight:700;margin-bottom:3px}
+.birthday-row td{height:65px;background:#241b48;color:#e8d9ff;font-weight:700;text-align:center;font-size:clamp(13px,1.3vw,18px)}
+.sidebar{display:flex;flex-direction:column;gap:12px}.card h3{margin:0;padding:13px 15px;background:#203d67;font-size:clamp(18px,1.7vw,23px)}.cardbody{padding:12px 14px}
+.reminder{padding:9px 0;border-bottom:1px solid #3a4d6c;font-size:16px}.reminder:last-child{border:0}.reminder strong{color:#ffe06a}
+.shopping-list{list-style:none;padding:0;margin:0}.shopping-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #334969;font-size:17px}.shopping-list input{width:20px;height:20px}
+.addrow{display:flex;gap:6px;margin-top:10px}.addrow input{min-width:0;flex:1}
+input,select{border-radius:9px;border:1px solid #58749a;background:#0d1b33;color:white;padding:11px;width:100%}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.actions button{min-height:58px;font-size:16px}
+.voice{background:linear-gradient(90deg,#063c70,#075d83);border:2px solid #34c5ff;box-shadow:0 0 18px #00aaff55;text-align:center;padding:15px;border-radius:16px}
+.voice button{background:transparent;font-size:20px;width:100%}.voice p{margin:6px 0 0;color:#d9f6ff;font-size:13px}
+footer{padding:12px;text-align:center;color:#9eb0ca;font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:center;justify-content:center;padding:15px}.modal.open{display:flex}.dialog{width:min(560px,100%);background:#172747;border:1px solid #5b7ba6;border-radius:18px;padding:20px;max-height:95vh;overflow:auto}.dialog h2{margin-top:0}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin-bottom:10px}.field label{display:block;margin-bottom:5px;color:#d5e2f5;font-weight:700}.wide{grid-column:1/-1}.dialogactions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}.primary{background:#087bc5}.danger{background:#a83248}.muted{color:var(--muted)}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.voice{grid-column:1/-1}th:first-child{width:88px}th,td{padding:4px}.event{padding:6px 4px}}
+@media(max-width:560px){main{padding:7px}.sidebar{grid-template-columns:1fr}.voice{grid-column:auto}.person span{font-size:12px;padding:7px 2px}.calendar-wrap{overflow-x:auto}table{min-width:680px}.toolbar h2{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">⌂ Familienhelfer</div><div class="sub">Unser Familienkalender – immer im Blick</div></div>
+ <div class="topright"><span id="todayLabel"></span><span id="clock"></span></div>
+</header>
+<main>
+ <div class="toolbar">
+  <h2>Unsere Woche</h2>
+  <div class="nav"><button id="prevWeek" aria-label="Vorherige Woche">‹</button><strong id="weekLabel">KW</strong><button id="nextWeek" aria-label="Nächste Woche">›</button><button id="todayBtn">Heute</button><button class="primary" id="newEvent">＋ Termin</button></div>
+ </div>
+ <div class="layout">
+  <section class="calendar-wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></section>
+  <aside class="sidebar">
+   <section class="card"><h3>🔔 Erinnerungen</h3><div class="cardbody" id="reminders"><div class="muted">Noch keine Erinnerungen.</div></div></section>
+   <section class="card"><h3>🎂 Geburtstage</h3><div class="cardbody" id="birthdays"><div class="muted">Geburtstage erscheinen hier.</div></div></section>
+   <section class="card"><h3>🛒 Einkaufsliste</h3><div class="cardbody"><ul class="shopping-list" id="shopping"></ul><div class="addrow"><input id="shoppingInput" placeholder="Artikel hinzufügen"><button class="primary" id="addShopping">＋</button></div></div></section>
+   <section class="voice"><button id="voiceBtn">🎙️ Sprich jetzt – Hey Familienhelfer</button><p id="voiceStatus">Tippe auf das Mikrofon und sprich einen Befehl.</p></section>
+   <section class="card"><h3>⚙️ Schnellzugriff</h3><div class="cardbody actions"><button id="addBirthday">🎂 Geburtstag</button><button id="exportBtn">⬇ Daten sichern</button><button id="importBtn">⬆ Daten laden</button><button id="helpBtn">ⓘ Sprachhilfe</button></div></section>
+  </aside>
+ </div>
+</main>
+<footer>Familienhelfer · Andreas · Sabine · Franz · Roswitha · Daten werden lokal auf diesem Gerät gespeichert.</footer>
+
+<div class="modal" id="eventModal"><div class="dialog">
+ <h2 id="modalTitle">Neuen Termin speichern</h2>
+ <div class="formgrid">
+  <div class="field"><label for="person">Person</label><select id="person"><option>Andreas</option><option>Sabine</option><option>Franz</option><option>Roswitha</option><option>Alle</option></select></div>
+  <div class="field"><label for="date">Datum</label><input id="date" type="date"></div>
+  <div class="field"><label for="time">Uhrzeit</label><input id="time" type="time" value="09:00"></div>
+  <div class="field"><label for="endtime">Ende (optional)</label><input id="endtime" type="time"></div>
+  <div class="field wide"><label for="title">Termin</label><input id="title" placeholder="z. B. Arzt, Arbeit, Fußball"></div>
+  <div class="field"><label for="remind">Erinnerung</label><select id="remind"><option value="0">Keine</option><option value="5">5 Minuten vorher</option><option value="15">15 Minuten vorher</option><option value="30">30 Minuten vorher</option><option value="60">1 Stunde vorher</option><option value="1440">1 Tag vorher</option></select></div>
+  <div class="field"><label for="kind">Art</label><select id="kind"><option value="event">Termin</option><option value="birthday">Geburtstag</option></select></div>
+ </div>
+ <div class="dialogactions"><button class="danger" id="deleteEvent" style="display:none;margin-right:auto">Löschen</button><button id="cancelModal">Abbrechen</button><button class="primary" id="saveEvent">Speichern</button></div>
+</div></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+<script>
+const PEOPLE=['Andreas','Sabine','Franz','Roswitha'];
+const COLORS={Andreas:'#36a5ff',Sabine:'#f04d9a',Franz:'#73d64b',Roswitha:'#ff9c28','Alle':'#9baec8'};
+const $=id=>document.getElementById(id);
+let events=JSON.parse(localStorage.getItem('fh_events')||'[]');
+let items=JSON.parse(localStorage.getItem('fh_shopping')||'["Milch","Brot","Eier","Obst","Käse"]');
+let weekOffset=0, editing=null;
+const save=()=>{localStorage.setItem('fh_events',JSON.stringify(events));localStorage.setItem('fh_shopping',JSON.stringify(items));};
+const pad=n=>String(n).padStart(2,'0');
+const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseDate=s=>{let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+function mondayOf(d){let x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+function weekNumber(d){let x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));let y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7)}
+function fmt(d,opt={weekday:'short',day:'2-digit',month:'2-digit'}){return d.toLocaleDateString('de-DE',opt)}
+function render(){
+ const monday=mondayOf(new Date());monday.setDate(monday.getDate()+weekOffset*7);
+ $('weekLabel').textContent=`KW ${weekNumber(monday)} · ${monday.getFullYear()}`;
+ $('thead').innerHTML='<tr><th>Person</th>'+Array.from({length:7},(_,i)=>{let d=new Date(monday);d.setDate(d.getDate()+i);return `<th>${fmt(d,{weekday:'short'})}<br>${fmt(d,{day:'2-digit',month:'2-digit'})}</th>`}).join('')+'</tr>';
+ let rows='';
+ PEOPLE.forEach(p=>{rows+=`<tr><td class="person"><span style="background:${COLORS[p]}">${p}</span></td>`;for(let i=0;i<7;i++){let d=new Date(monday);d.setDate(d.getDate()+i);let day=dateKey(d);let ev=events.filter(e=>e.date===day&&(e.person===p||e.person==='Alle')&&e.kind!=='birthday').sort((a,b)=>a.time.localeCompare(b.time));rows+=`<td>${ev.map(e=>`<button class="event" data-id="${e.id}" style="background:${COLORS[e.person]||COLORS[p]}"><small>${e.time||''}</small>${escapeHtml(e.title)}</button>`).join('')}</td>`}rows+='</tr>'});
+ let bdays=events.filter(e=>e.kind==='birthday');
+ rows+=`<tr class="birthday-row"><td>🎂 Geburtstage</td>${Array.from({length:7},(_,i)=>{let d=new Date(monday);d.setDate(d.getDate()+i);let day=dateKey(d);return `<td>${bdays.filter(e=>e.date===day).map(e=>`<button class="event" data-id="${e.id}" style="background:#a879ff;color:white">${escapeHtml(e.title)}</button>`).join('')}</td>`}).join('')}</tr>`;
+ $('tbody').innerHTML=rows;
+ document.querySelectorAll('.event').forEach(b=>b.addEventListener('click',()=>openEdit(b.dataset.id)));
+ $('reminders').innerHTML=events.filter(e=>e.remind>0&&e.kind!=='birthday').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,6).map(e=>`<div class="reminder"><strong>${fmt(parseDate(e.date),{weekday:'short',day:'2-digit',month:'2-digit'})} · ${e.time}</strong><br>${escapeHtml(e.title)} <span class="muted">(${e.person})</span></div>`).join('')||'<div class="muted">Noch keine Erinnerungen angelegt.</div>';
+ $('birthdays').innerHTML=bdays.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="reminder">🎂 ${fmt(parseDate(e.date),{day:'2-digit',month:'long'})} · ${escapeHtml(e.title)}</div>`).join('')||'<div class="muted">Noch keine Geburtstage eingetragen.</div>';
+ $('shopping').innerHTML=items.map((x,i)=>`<li><input type="checkbox" data-shop="${i}"><span>${escapeHtml(x)}</span><button data-remove="${i}" style="margin-left:auto;padding:5px 9px;background:#6c3650">×</button></li>`).join('');
+ document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.remove,1);save();render()});
+ $('todayLabel').textContent=fmt(new Date(),{weekday:'long',day:'2-digit',month:'long'});
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openNew(kind='event',date=dateKey(new Date())){editing=null;$('modalTitle').textContent=kind==='birthday'?'Geburtstag eintragen':'Neuen Termin speichern';$('person').value='Andreas';$('date').value=date;$('time').value='09:00';$('endtime').value='';$('title').value='';$('remind').value='0';$('kind').value=kind;$('deleteEvent').style.display='none';$('eventModal').classList.add('open')}
+function openEdit(id){let e=events.find(x=>x.id===id);if(!e)return;editing=id;$('modalTitle').textContent='Eintrag bearbeiten';$('person').value=e.person;$('date').value=e.date;$('time').value=e.time||'09:00';$('endtime').value=e.endtime||'';$('title').value=e.title;$('remind').value=e.remind||'0';$('kind').value=e.kind||'event';$('deleteEvent').style.display='inline-block';$('eventModal').classList.add('open')}
+function closeModal(){$('eventModal').classList.remove('open')}
+$('newEvent').onclick=()=>openNew();$('addBirthday').onclick=()=>openNew('birthday');
+$('cancelModal').onclick=closeModal;
+$('saveEvent').onclick=()=>{let e={id:editing||String(Date.now()),person:$('person').value,date:$('date').value,time:$('time').value,endtime:$('endtime').value,title:$('title').value.trim(),remind:+$('remind').value,kind:$('kind').value};if(!e.date||!e.title){alert('Bitte Datum und Bezeichnung eingeben.');return}if(editing)events=events.map(x=>x.id===editing?e:x);else events.push(e);save();closeModal();render();};
+$('deleteEvent').onclick=()=>{if(confirm('Diesen Eintrag wirklich löschen?')){events=events.filter(e=>e.id!==editing);save();closeModal();render()}};
+$('prevWeek').onclick=()=>{weekOffset--;render()};$('nextWeek').onclick=()=>{weekOffset++;render()};$('todayBtn').onclick=()=>{weekOffset=0;render()};
+$('addShopping').onclick=()=>{let v=$('shoppingInput').value.trim();if(v){items.push(v);$('shoppingInput').value='';save();render()}};
+$('shoppingInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('addShopping').click()});
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({events,items},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='familienhelfer-daten.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());events=data.events||[];items=data.items||[];save();render();alert('Daten wurden geladen.')}catch{alert('Datei konnte nicht gelesen werden.')}};
+$('helpBtn').onclick=()=>alert('Beispiele: „Neuer Termin für Sabine morgen um 15 Uhr Friseur“, „Was steht heute an?“, „Setze Milch auf die Einkaufsliste“. Die Spracheingabe benötigt einen unterstützten Browser und Mikrofonfreigabe.');
+// Browser speech recognition: available in Chrome-based browsers; recognition is started only after tapping.
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('voiceBtn').onclick=()=>{
+ if(!SpeechRecognition){$('voiceStatus').textContent='Diese Browser-Version unterstützt keine Spracheingabe. Bitte Chrome auf dem Samsung-Tablet verwenden.';return}
+ const rec=new SpeechRecognition();rec.lang='de-DE';rec.interimResults=false;rec.maxAlternatives=1;
+ $('voiceStatus').textContent='Ich höre zu …';rec.start();
+ rec.onresult=e=>{let t=e.results[0][0].transcript.toLowerCase();$('voiceStatus').textContent='Erkannt: „'+t+'“';handleVoice(t)};
+ rec.onerror=e=>$('voiceStatus').textContent='Mikrofonfehler: '+e.error+'. Bitte Mikrofonfreigabe prüfen.';
+ rec.onend=()=>{};
+};
+function speak(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.speak(u)}}
+function handleVoice(t){
+ if(t.includes('einkaufsliste')||t.includes('milch')||t.includes('brot')){let m=t.match(/(?:setze|füge|packe)\s+(.+?)\s+(?:auf|zur)\s+(?:die\s+)?einkaufsliste/);let item=m?m[1]:null;if(item){items.push(item);save();render();speak(item+' steht auf der Einkaufsliste.')}else speak('Die Einkaufsliste ist geöffnet.');return}
+ if(t.includes('was steht')||t.includes('heute an')){let today=dateKey(new Date());let list=events.filter(e=>e.date===today).map(e=>(e.time||'')+' '+e.title+' für '+e.person);speak(list.length?'Heute steht an: '+list.join('. '):'Heute sind keine Termine eingetragen.');return}
+ let person=PEOPLE.find(p=>t.includes(p.toLowerCase()));let time=(t.match(/\b([01]?\d|2[0-3])(?:[:.](\d{2}))?\s*uhr\b/)||[]);let title=t.replace(/^(hey familienhelfer[, ]*)?/,'').replace(/(neuer termin|trage|trag|ein|für|morgen|heute|um|uhr)/g,' ').trim();
+ if((t.includes('termin')||t.includes('trage'))&&person&&time[0]){let d=new Date();if(t.includes('morgen'))d.setDate(d.getDate()+1);events.push({id:String(Date.now()),person,date:dateKey(d),time:pad(+time[1])+':'+(time[2]||'00'),title:title.replace(person.toLowerCase(),'').replace(/\d{1,2}[:.]?\d{0,2}/g,'').trim()||'Neuer Termin',remind:15,kind:'event'});save();render();speak('Der Termin für '+person+' wurde eingetragen.');return}
+ speak('Das habe ich noch nicht verstanden. Bitte tippe auf Termin, oder sage: Was steht heute an?');
+}
+function checkReminders(){let now=new Date();events.forEach(e=>{if(!e.remind||e.kind==='birthday')return;let target=parseDate(e.date);let [h,m]=(e.time||'00:00').split(':').map(Number);target.setHours(h,m,0,0);let diff=Math.round((target-now)/60000);let key='fh_notified_'+e.id+'_'+dateKey(now);if(diff===e.remind&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');let msg='Erinnerung: '+e.title+' für '+e.person; speak(msg);if('Notification'in window&&Notification.permission==='granted')new Notification('Familienhelfer',{body:msg})}})}
+if('Notification'in window&&Notification.permission==='default'){/* permission requested only after explicit user gesture in future */}
+setInterval(checkReminders,30000);
+setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),1000);
+render();$('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+</script>
+</body></html>
