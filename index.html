@@ -119,7 +119,7 @@ $('shoppingInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('addShopp
 $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({events,items},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='familienhelfer-daten.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());events=data.events||[];items=data.items||[];save();render();alert('Daten wurden geladen.')}catch{alert('Datei konnte nicht gelesen werden.')}};
-$('helpBtn').onclick=()=>alert('Beispiele: „Neuer Termin für Sabine morgen um 15 Uhr Friseur“, „Was steht heute an?“, „Setze Milch auf die Einkaufsliste“. Die Spracheingabe benötigt einen unterstützten Browser und Mikrofonfreigabe.');
+$('helpBtn').onclick=()=>alert('Beispiele: „Erstelle einen Termin für Sabine morgen um 15 Uhr Friseur“, danach mit „Ja“ bestätigen oder mit „Nein“ verwerfen. Außerdem: „Was steht heute an?“ oder „Setze Milch auf die Einkaufsliste“. Die Spracheingabe benötigt einen unterstützten Browser und Mikrofonfreigabe.');
 // Browser speech recognition: available in Chrome-based browsers; recognition is started only after tapping.
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('voiceBtn').onclick=()=>{
@@ -131,13 +131,32 @@ $('voiceBtn').onclick=()=>{
  rec.onend=()=>{};
 };
 function speak(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.speak(u)}}
+let pendingVoiceEvent=null;
 function handleVoice(t){
+ if(pendingVoiceEvent){
+  if(/\b(ja|genau|richtig|bestätige|speichern)\b/.test(t)){
+   events.push({...pendingVoiceEvent,id:String(Date.now())});save();render();
+   speak('Danke. Der Termin wurde gespeichert.');$('voiceStatus').textContent='Termin bestätigt und gespeichert.';pendingVoiceEvent=null;return;
+  }
+  if(/\b(nein|abbrechen|stopp|falsch)\b/.test(t)){
+   pendingVoiceEvent=null;speak('In Ordnung. Ich habe nichts gespeichert. Bitte versuche es noch einmal.');$('voiceStatus').textContent='Nicht gespeichert. Bitte Angaben erneut sprechen.';return;
+  }
+  speak('Bitte sage Ja zum Speichern oder Nein zum Verwerfen.');$('voiceStatus').textContent='Warte auf Ja oder Nein.';return;
+ }
  if(t.includes('einkaufsliste')||t.includes('milch')||t.includes('brot')){let m=t.match(/(?:setze|füge|packe)\s+(.+?)\s+(?:auf|zur)\s+(?:die\s+)?einkaufsliste/);let item=m?m[1]:null;if(item){items.push(item);save();render();speak(item+' steht auf der Einkaufsliste.')}else speak('Die Einkaufsliste ist geöffnet.');return}
  if(t.includes('was steht')||t.includes('heute an')){let today=dateKey(new Date());let list=events.filter(e=>e.date===today).map(e=>(e.time||'')+' '+e.title+' für '+e.person);speak(list.length?'Heute steht an: '+list.join('. '):'Heute sind keine Termine eingetragen.');return}
- let person=PEOPLE.find(p=>t.includes(p.toLowerCase()));let time=(t.match(/\b([01]?\d|2[0-3])(?:[:.](\d{2}))?\s*uhr\b/)||[]);let title=t.replace(/^(hey familienhelfer[, ]*)?/,'').replace(/(neuer termin|trage|trag|ein|für|morgen|heute|um|uhr)/g,' ').trim();
- if((t.includes('termin')||t.includes('trage'))&&person&&time[0]){let d=new Date();if(t.includes('morgen'))d.setDate(d.getDate()+1);events.push({id:String(Date.now()),person,date:dateKey(d),time:pad(+time[1])+':'+(time[2]||'00'),title:title.replace(person.toLowerCase(),'').replace(/\d{1,2}[:.]?\d{0,2}/g,'').trim()||'Neuer Termin',remind:15,kind:'event'});save();render();speak('Der Termin für '+person+' wurde eingetragen.');return}
- speak('Das habe ich noch nicht verstanden. Bitte tippe auf Termin, oder sage: Was steht heute an?');
+ let person=PEOPLE.find(p=>t.includes(p.toLowerCase()));let time=t.match(/\b([01]?\d|2[0-3])(?:[:.](\d{2}))?\s*uhr\b/);
+ if((t.includes('termin')||t.includes('trage')||t.includes('erstelle'))&&person&&time){
+  let d=new Date();if(t.includes('übermorgen'))d.setDate(d.getDate()+2);else if(t.includes('morgen'))d.setDate(d.getDate()+1);
+  let title=t.replace(/^(hey familienhelfer[, ]*)?/,'').replace(/(neuer termin|erstelle einen termin|erstelle termin|trage ein|trag ein|für|morgen|übermorgen|heute|um|\d{1,2}(?:[:.]\d{2})?\s*uhr)/g,' ').replace(person.toLowerCase(),'').replace(/\s+/g,' ').trim();
+  pendingVoiceEvent={person,date:dateKey(d),time:pad(+time[1])+':'+(time[2]||'00'),title:title||'Neuer Termin',remind:15,kind:'event'};
+  let when=t.includes('übermorgen')?'übermorgen':t.includes('morgen')?'morgen':'heute';
+  let confirmation='Ich habe verstanden: '+pendingVoiceEvent.title+' für '+person+', '+when+' um '+pendingVoiceEvent.time+'. Soll ich diesen Termin speichern? Bitte sage Ja oder Nein.';
+  $('voiceStatus').textContent=confirmation;speak(confirmation);return;
+ }
+ speak('Das habe ich noch nicht verstanden. Bitte sage zum Beispiel: Erstelle einen Termin für Sabine morgen um 15 Uhr Friseur.');
 }
+
 function checkReminders(){let now=new Date();events.forEach(e=>{if(!e.remind||e.kind==='birthday')return;let target=parseDate(e.date);let [h,m]=(e.time||'00:00').split(':').map(Number);target.setHours(h,m,0,0);let diff=Math.round((target-now)/60000);let key='fh_notified_'+e.id+'_'+dateKey(now);if(diff===e.remind&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');let msg='Erinnerung: '+e.title+' für '+e.person; speak(msg);if('Notification'in window&&Notification.permission==='granted')new Notification('Familienhelfer',{body:msg})}})}
 if('Notification'in window&&Notification.permission==='default'){/* permission requested only after explicit user gesture in future */}
 setInterval(checkReminders,30000);
