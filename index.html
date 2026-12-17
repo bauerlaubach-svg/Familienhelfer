@@ -77,11 +77,12 @@ footer{padding:12px;text-align:center;color:#9eb0ca;font-size:12px}
 <div class="modal" id="eventModal"><div class="dialog">
  <h2 id="modalTitle">Neuen Termin speichern</h2>
  <div class="formgrid">
-  <div class="field"><label for="person">Person</label><select id="person"><option>Andreas</option><option>Sabine</option><option>Franz</option><option>Roswitha</option><option>Alle</option></select></div>
+  <div class="field" id="personField"><label for="person">Person</label><select id="person"><option>Andreas</option><option>Sabine</option><option>Franz</option><option>Roswitha</option><option>Alle</option></select></div>
+  <div class="field wide" id="birthdayNameField" style="display:none"><label for="birthdayName">Name der Person (beliebige Person)</label><input id="birthdayName" placeholder="z. B. Oma, Nachbar, Freund oder Kollegin"></div>
   <div class="field"><label for="date">Datum</label><input id="date" type="date"></div>
   <div class="field"><label for="time">Uhrzeit</label><input id="time" type="time" value="09:00"></div>
   <div class="field"><label for="endtime">Ende (optional)</label><input id="endtime" type="time"></div>
-  <div class="field wide"><label for="title">Termin</label><input id="title" placeholder="z. B. Arzt, Arbeit, Fußball"></div>
+  <div class="field wide" id="titleField"><label for="title">Termin</label><input id="title" placeholder="z. B. Arzt, Arbeit, Fußball"></div>
   <div class="field"><label for="remind">Erinnerung</label><select id="remind"><option value="0">Keine</option><option value="5">5 Minuten vorher</option><option value="15">15 Minuten vorher</option><option value="30">30 Minuten vorher</option><option value="60">1 Stunde vorher</option><option value="1440">1 Tag vorher</option></select></div>
   <div class="field"><label for="kind">Art</label><select id="kind"><option value="event">Termin</option><option value="birthday">Geburtstag (jährlich)</option></select></div>
  </div>
@@ -168,12 +169,22 @@ function renderSidebar(){
  $('todayLabel').textContent=fmt(new Date(),{weekday:'long',day:'2-digit',month:'long'});
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openNew(kind='event',date=dateKey(new Date())){editing=null;$('modalTitle').textContent=kind==='birthday'?'Geburtstag eintragen':'Neuen Termin speichern';$('person').value='Andreas';$('date').value=date;$('time').value='09:00';$('endtime').value='';$('title').value='';$('remind').value='0';$('kind').value=kind;$('deleteEvent').style.display='none';$('eventModal').classList.add('open')}
-function openEdit(id){let e=events.find(x=>x.id===id);if(!e)return;editing=id;$('modalTitle').textContent='Eintrag bearbeiten';$('person').value=e.person;$('date').value=e.date;$('time').value=e.time||'09:00';$('endtime').value=e.endtime||'';$('title').value=e.title;$('remind').value=e.remind||'0';$('kind').value=e.kind||'event';$('deleteEvent').style.display='inline-block';$('eventModal').classList.add('open')}
+function updateFormForKind(){
+ const birthday=$('kind').value==='birthday';
+ $('personField').style.display=birthday?'none':'';
+ $('birthdayNameField').style.display=birthday?'':'none';
+ $('time').parentElement.style.display=birthday?'none':'';
+ $('endtime').parentElement.style.display=birthday?'none':'';
+ $('remind').parentElement.style.display=birthday?'none':'';
+ $('titleField').style.display=birthday?'none':'';
+}
+function openNew(kind='event',date=dateKey(new Date())){editing=null;$('modalTitle').textContent=kind==='birthday'?'Geburtstag eintragen':'Neuen Termin speichern';$('person').value='Andreas';$('birthdayName').value='';$('date').value=date;$('time').value='09:00';$('endtime').value='';$('title').value='';$('remind').value='0';$('kind').value=kind;updateFormForKind();$('deleteEvent').style.display='none';$('eventModal').classList.add('open')}
+function openEdit(id){let e=events.find(x=>x.id===id);if(!e)return;editing=id;$('modalTitle').textContent='Eintrag bearbeiten';$('person').value=e.person||'Andreas';$('birthdayName').value=e.kind==='birthday'?e.title:'';$('date').value=e.date;$('time').value=e.time||'09:00';$('endtime').value=e.endtime||'';$('title').value=e.title;$('remind').value=e.remind||'0';$('kind').value=e.kind||'event';updateFormForKind();$('deleteEvent').style.display='inline-block';$('eventModal').classList.add('open')}
 function closeModal(){$('eventModal').classList.remove('open')}
 $('newEvent').onclick=()=>openNew();$('addBirthday').onclick=()=>openNew('birthday');
 $('cancelModal').onclick=closeModal;
-$('saveEvent').onclick=()=>{let e={id:editing||String(Date.now()),person:$('person').value,date:$('date').value,time:$('time').value,endtime:$('endtime').value,title:$('title').value.trim(),remind:+$('remind').value,kind:$('kind').value};if(!e.date||!e.title){alert('Bitte Datum und Bezeichnung eingeben.');return}if(editing)events=events.map(x=>x.id===editing?e:x);else events.push(e);save();closeModal();render();};
+$('kind').addEventListener('change',updateFormForKind);
+$('saveEvent').onclick=()=>{const kind=$('kind').value;const birthday=kind==='birthday';let e={id:editing||String(Date.now()),person:birthday?'Alle':$('person').value,date:$('date').value,time:birthday?'':$('time').value,endtime:birthday?'':$('endtime').value,title:(birthday?$('birthdayName').value:$('title').value).trim(),remind:birthday?0:+$('remind').value,kind};if(!e.date||!e.title){alert(birthday?'Bitte Namen und Geburtstag eintragen.':'Bitte Datum und Bezeichnung eingeben.');return}if(editing)events=events.map(x=>x.id===editing?e:x);else events.push(e);save();closeModal();render();};
 $('deleteEvent').onclick=()=>{if(confirm('Diesen Eintrag wirklich löschen?')){events=events.filter(e=>e.id!==editing);save();closeModal();render()}};
 $('prevWeek').onclick=()=>{if(currentView==='month')monthOffset--;else weekOffset--;render()};
 $('nextWeek').onclick=()=>{if(currentView==='month')monthOffset++;else weekOffset++;render()};
@@ -220,13 +231,4 @@ function handleVoice(t){
   let confirmation='Ich habe verstanden: '+pendingVoiceEvent.title+' für '+person+', '+when+' um '+pendingVoiceEvent.time+'. Soll ich diesen Termin speichern? Bitte sage Ja oder Nein.';
   $('voiceStatus').textContent=confirmation;speak(confirmation);return;
  }
- speak('Das habe ich noch nicht verstanden. Bitte sage zum Beispiel: Erstelle einen Termin für Sabine morgen um 15 Uhr Friseur.');
-}
-
-function checkReminders(){let now=new Date();events.forEach(e=>{if(!e.remind||e.kind==='birthday')return;let target=parseDate(e.date);let [h,m]=(e.time||'00:00').split(':').map(Number);target.setHours(h,m,0,0);let diff=Math.round((target-now)/60000);let key='fh_notified_'+e.id+'_'+dateKey(now);if(diff===e.remind&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');let msg='Erinnerung: '+e.title+' für '+e.person; speak(msg);if('Notification'in window&&Notification.permission==='granted')new Notification('Familienhelfer',{body:msg})}})}
-if('Notification'in window&&Notification.permission==='default'){/* permission requested only after explicit user gesture in future */}
-setInterval(checkReminders,30000);
-setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),1000);
-render();$('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-</script>
-</body></html>
+ speak('Das habe ich noch nicht verstanden. Bitte sage zum
