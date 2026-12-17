@@ -24,6 +24,19 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px so
 .event{display:block;width:100%;text-align:left;margin:2px 0 6px;padding:9px 8px;border-radius:9px;color:#071326;font-size:clamp(13px,1.35vw,18px);line-height:1.15;white-space:normal;overflow-wrap:anywhere;box-shadow:0 2px 5px #0004}
 .event small{display:block;font-size:.88em;font-weight:700;margin-bottom:3px}
 .birthday-row td{height:65px;background:#241b48;color:#e8d9ff;font-weight:700;text-align:center;font-size:clamp(13px,1.3vw,18px)}
+.view-buttons{display:flex;gap:6px}
+.view-buttons button{font-size:16px;padding:9px 13px}
+.view-buttons button.active{background:#087bc5;box-shadow:0 0 0 2px #69c5ff}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:5px;background:#0d1b33}
+.month-head{background:#1d3d69;text-align:center;padding:9px 2px;font-weight:800;font-size:clamp(12px,1.5vw,19px)}
+.month-day{min-height:clamp(105px,12vw,155px);background:#10203c;border:1px solid #344d73;border-radius:5px;padding:5px;min-width:0}
+.month-day.outside{opacity:.42}
+.month-day.today{outline:2px solid #61baff;outline-offset:-2px}
+.month-date{font-size:clamp(13px,1.5vw,20px);font-weight:800;margin-bottom:4px}
+.month-event{display:block;width:100%;text-align:left;margin:3px 0;padding:4px 5px;border-radius:6px;color:#071326;font-size:clamp(10px,1.05vw,14px);line-height:1.15;overflow-wrap:anywhere;white-space:normal}
+.month-event small{display:block;font-size:.9em;font-weight:800}
+.month-more{font-size:11px;color:#d9e7ff;padding:2px}
+@media(max-width:560px){.month-day{min-height:90px;padding:3px}.month-event{font-size:10px;padding:3px}.month-head{font-size:11px}}
 .sidebar{display:flex;flex-direction:column;gap:12px}.card h3{margin:0;padding:13px 15px;background:#203d67;font-size:clamp(18px,1.7vw,23px)}.cardbody{padding:12px 14px}
 .reminder{padding:9px 0;border-bottom:1px solid #3a4d6c;font-size:16px}.reminder:last-child{border:0}.reminder strong{color:#ffe06a}
 .shopping-list{list-style:none;padding:0;margin:0}.shopping-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #334969;font-size:17px}.shopping-list input{width:20px;height:20px}
@@ -70,7 +83,7 @@ footer{padding:12px;text-align:center;color:#9eb0ca;font-size:12px}
   <div class="field"><label for="endtime">Ende (optional)</label><input id="endtime" type="time"></div>
   <div class="field wide"><label for="title">Termin</label><input id="title" placeholder="z. B. Arzt, Arbeit, Fußball"></div>
   <div class="field"><label for="remind">Erinnerung</label><select id="remind"><option value="0">Keine</option><option value="5">5 Minuten vorher</option><option value="15">15 Minuten vorher</option><option value="30">30 Minuten vorher</option><option value="60">1 Stunde vorher</option><option value="1440">1 Tag vorher</option></select></div>
-  <div class="field"><label for="kind">Art</label><select id="kind"><option value="event">Termin</option><option value="birthday">Geburtstag</option></select></div>
+  <div class="field"><label for="kind">Art</label><select id="kind"><option value="event">Termin</option><option value="birthday">Geburtstag (jährlich)</option></select></div>
  </div>
  <div class="dialogactions"><button class="danger" id="deleteEvent" style="display:none;margin-right:auto">Löschen</button><button id="cancelModal">Abbrechen</button><button class="primary" id="saveEvent">Speichern</button></div>
 </div></div>
@@ -81,26 +94,75 @@ const COLORS={Andreas:'#36a5ff',Sabine:'#f04d9a',Franz:'#73d64b',Roswitha:'#ff9c
 const $=id=>document.getElementById(id);
 let events=JSON.parse(localStorage.getItem('fh_events')||'[]');
 let items=JSON.parse(localStorage.getItem('fh_shopping')||'["Milch","Brot","Eier","Obst","Käse"]');
-let weekOffset=0, editing=null;
+let weekOffset=0, monthOffset=0, currentView='week', editing=null;
 const save=()=>{localStorage.setItem('fh_events',JSON.stringify(events));localStorage.setItem('fh_shopping',JSON.stringify(items));};
 const pad=n=>String(n).padStart(2,'0');
 const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseDate=s=>{let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+function occursOn(e,d){if(e.kind==='birthday'){const birth=parseDate(e.date);return birth.getMonth()===d.getMonth()&&birth.getDate()===d.getDate()}return e.date===dateKey(d)}
 function mondayOf(d){let x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
 function weekNumber(d){let x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));let y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7)}
 function fmt(d,opt={weekday:'short',day:'2-digit',month:'2-digit'}){return d.toLocaleDateString('de-DE',opt)}
 function render(){
+ if(currentView==='month') renderMonth(); else renderWeek();
+ renderSidebar();
+ $('weekView').classList.toggle('active',currentView==='week');
+ $('monthView').classList.toggle('active',currentView==='month');
+}
+function renderWeek(){
+ const table=$('thead').parentElement;table.style.display='';const oldGrid=table.parentElement.querySelector('.month-grid');if(oldGrid)oldGrid.remove();
  const monday=mondayOf(new Date());monday.setDate(monday.getDate()+weekOffset*7);
+ $('viewTitle').textContent='Unsere Woche';
  $('weekLabel').textContent=`KW ${weekNumber(monday)} · ${monday.getFullYear()}`;
  $('thead').innerHTML='<tr><th>Person</th>'+Array.from({length:7},(_,i)=>{let d=new Date(monday);d.setDate(d.getDate()+i);return `<th>${fmt(d,{weekday:'short'})}<br>${fmt(d,{day:'2-digit',month:'2-digit'})}</th>`}).join('')+'</tr>';
  let rows='';
- PEOPLE.forEach(p=>{rows+=`<tr><td class="person"><span style="background:${COLORS[p]}">${p}</span></td>`;for(let i=0;i<7;i++){let d=new Date(monday);d.setDate(d.getDate()+i);let day=dateKey(d);let ev=events.filter(e=>e.date===day&&(e.person===p||e.person==='Alle')&&e.kind!=='birthday').sort((a,b)=>a.time.localeCompare(b.time));rows+=`<td>${ev.map(e=>`<button class="event" data-id="${e.id}" style="background:${COLORS[e.person]||COLORS[p]}"><small>${e.time||''}</small>${escapeHtml(e.title)}</button>`).join('')}</td>`}rows+='</tr>'});
+ PEOPLE.forEach(p=>{rows+=`<tr><td class="person"><span style="background:${COLORS[p]}">${p}</span></td>`;for(let i=0;i<7;i++){let d=new Date(monday);d.setDate(d.getDate()+i);let day=dateKey(d);let ev=events.filter(e=>e.date===day&&(e.person===p||e.person==='Alle')&&e.kind!=='birthday').sort((a,b)=>(a.time||'').localeCompare(b.time||''));rows+=`<td>${ev.map(e=>`<button class="event" data-id="${e.id}" style="background:${COLORS[e.person]||COLORS[p]}"><small>${e.time||''}</small>${escapeHtml(e.title)}</button>`).join('')}</td>`}rows+='</tr>'});
  let bdays=events.filter(e=>e.kind==='birthday');
- rows+=`<tr class="birthday-row"><td>🎂 Geburtstage</td>${Array.from({length:7},(_,i)=>{let d=new Date(monday);d.setDate(d.getDate()+i);let day=dateKey(d);return `<td>${bdays.filter(e=>e.date===day).map(e=>`<button class="event" data-id="${e.id}" style="background:#a879ff;color:white">${escapeHtml(e.title)}</button>`).join('')}</td>`}).join('')}</tr>`;
+ rows+=`<tr class="birthday-row"><td>🎂 Geburtstage</td>${Array.from({length:7},(_,i)=>{let d=new Date(monday);d.setDate(d.getDate()+i);return `<td>${bdays.filter(e=>occursOn(e,d)).map(e=>`<button class="event" data-id="${e.id}" style="background:#a879ff;color:white">${escapeHtml(e.title)}</button>`).join('')}</td>`}).join('')}</tr>`;
+ $('thead').style.display='';
  $('tbody').innerHTML=rows;
- document.querySelectorAll('.event').forEach(b=>b.addEventListener('click',()=>openEdit(b.dataset.id)));
+ bindEventButtons();
+}
+function renderMonth(){
+ const table=$('thead').parentElement;table.style.display='none';
+ const first=new Date(new Date().getFullYear(),new Date().getMonth()+monthOffset,1);
+ const year=first.getFullYear(),month=first.getMonth();
+ const start=mondayOf(first);
+ $('viewTitle').textContent='Unsere Monatsübersicht';
+ $('weekLabel').textContent=first.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+ $('thead').style.display='none';
+ const weekdays=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+ let html=weekdays.map(d=>`<div class="month-head">${d}</div>`).join('');
+ const today=dateKey(new Date());
+ for(let i=0;i<42;i++){
+  const d=new Date(start);d.setDate(start.getDate()+i);
+  const key=dateKey(d),inMonth=d.getMonth()===month;
+  const dayEvents=events.filter(e=>occursOn(e,d)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const visible=dayEvents.slice(0,4);
+  html+=`<div class="month-day ${inMonth?'':'outside'} ${key===today?'today':''}"><div class="month-date">${d.getDate()}</div>`;
+  visible.forEach(e=>{
+   const birthday=e.kind==='birthday';
+   const bg=birthday?'#a879ff':(COLORS[e.person]||COLORS['Alle']);
+   const fg=birthday?'white':'#071326';
+   html+=`<button class="month-event" data-id="${e.id}" style="background:${bg};color:${fg}"><small>${birthday?'🎂':(e.time||'')+(e.person?' · '+e.person:'')}</small>${escapeHtml(e.title)}</button>`;
+  });
+  if(dayEvents.length>4)html+=`<div class="month-more">+ ${dayEvents.length-4} weitere</div>`;
+  html+='</div>';
+ }
+ $('tbody').innerHTML='';
+ $('thead').innerHTML='';
+ let grid=table.parentElement.querySelector('.month-grid');
+ if(!grid){grid=document.createElement('div');grid.className='month-grid';table.parentElement.appendChild(grid);}
+ grid.innerHTML=html;
+ table.style.display='none';
+}
+function bindEventButtons(){
+ document.querySelectorAll('.event,.month-event').forEach(b=>b.addEventListener('click',()=>openEdit(b.dataset.id)));
+}
+function renderSidebar(){
  $('reminders').innerHTML=events.filter(e=>e.remind>0&&e.kind!=='birthday').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,6).map(e=>`<div class="reminder"><strong>${fmt(parseDate(e.date),{weekday:'short',day:'2-digit',month:'2-digit'})} · ${e.time}</strong><br>${escapeHtml(e.title)} <span class="muted">(${e.person})</span></div>`).join('')||'<div class="muted">Noch keine Erinnerungen angelegt.</div>';
- $('birthdays').innerHTML=bdays.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="reminder">🎂 ${fmt(parseDate(e.date),{day:'2-digit',month:'long'})} · ${escapeHtml(e.title)}</div>`).join('')||'<div class="muted">Noch keine Geburtstage eingetragen.</div>';
+ const bdays=events.filter(e=>e.kind==='birthday');
+ $('birthdays').innerHTML=bdays.sort((a,b)=>a.date.slice(5).localeCompare(b.date.slice(5))).map(e=>`<div class="reminder">🎂 ${fmt(parseDate(e.date),{day:'2-digit',month:'long'})} · ${escapeHtml(e.title)} <span class="muted">(jährlich)</span></div>`).join('')||'<div class="muted">Noch keine Geburtstage eingetragen.</div>';
  $('shopping').innerHTML=items.map((x,i)=>`<li><input type="checkbox" data-shop="${i}"><span>${escapeHtml(x)}</span><button data-remove="${i}" style="margin-left:auto;padding:5px 9px;background:#6c3650">×</button></li>`).join('');
  document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.remove,1);save();render()});
  $('todayLabel').textContent=fmt(new Date(),{weekday:'long',day:'2-digit',month:'long'});
@@ -113,7 +175,11 @@ $('newEvent').onclick=()=>openNew();$('addBirthday').onclick=()=>openNew('birthd
 $('cancelModal').onclick=closeModal;
 $('saveEvent').onclick=()=>{let e={id:editing||String(Date.now()),person:$('person').value,date:$('date').value,time:$('time').value,endtime:$('endtime').value,title:$('title').value.trim(),remind:+$('remind').value,kind:$('kind').value};if(!e.date||!e.title){alert('Bitte Datum und Bezeichnung eingeben.');return}if(editing)events=events.map(x=>x.id===editing?e:x);else events.push(e);save();closeModal();render();};
 $('deleteEvent').onclick=()=>{if(confirm('Diesen Eintrag wirklich löschen?')){events=events.filter(e=>e.id!==editing);save();closeModal();render()}};
-$('prevWeek').onclick=()=>{weekOffset--;render()};$('nextWeek').onclick=()=>{weekOffset++;render()};$('todayBtn').onclick=()=>{weekOffset=0;render()};
+$('prevWeek').onclick=()=>{if(currentView==='month')monthOffset--;else weekOffset--;render()};
+$('nextWeek').onclick=()=>{if(currentView==='month')monthOffset++;else weekOffset++;render()};
+$('todayBtn').onclick=()=>{weekOffset=0;monthOffset=0;render()};
+$('weekView').onclick=()=>{currentView='week';render()};
+$('monthView').onclick=()=>{currentView='month';render()};
 $('addShopping').onclick=()=>{let v=$('shoppingInput').value.trim();if(v){items.push(v);$('shoppingInput').value='';save();render()}};
 $('shoppingInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('addShopping').click()});
 $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({events,items},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='familienhelfer-daten.json';a.click();URL.revokeObjectURL(a.href)};
